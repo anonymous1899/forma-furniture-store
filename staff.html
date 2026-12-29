@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Staff desk</title><link rel="stylesheet" href="/style.css"><section><h2>Staff desk</h2><form><label>Access key<input type="password" required></label><button>Load tickets</button></form><p role="alert"></p><main></main></section><script>
+async function load(id,status){
+ const main=document.querySelector('main')
+ try{
+ const r=await fetch('/api/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:document.querySelector('input').value,id,status})})
+ const data=await r.json()
+ if(!r.ok)throw Error(data.error)
+ main.textContent=data.length?'':'No tickets yet'
+ document.querySelector('p').textContent=''
+ for(const t of data){
+ const box=document.createElement('article')
+ box.className='line'
+ const d=JSON.parse(t.details)
+ const info=d.date?d.date+' · '+d.time+' · '+d.guests+' guests':d.items.map(p=>p.quantity+' × '+p.name).join(', ')+' · BHD '+d.total
+ const h=document.createElement('h3');h.textContent=t.shop+' / '+t.status
+ const p=document.createElement('p');p.textContent=[t.customer,t.phone,info,t.id,t.created+' UTC'].join(' · ')
+ box.append(h,p)
+ if(t.status==='confirmed')for(const action of ['completed','cancelled']){
+ const b=document.createElement('button');b.textContent='Mark '+action;b.onclick=()=>{if(confirm(b.textContent+'?'))load(t.id,action)};box.append(b)}
+ main.append(box)
+ }
+ }catch(e){main.replaceChildren();document.querySelector('p').textContent=e.message}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();load()}
+</script>
